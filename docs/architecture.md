@@ -30,6 +30,16 @@ The browser uses relative `/api` paths, which Vite proxies to `http://localhost:
 
 ## Implementation decisions
 
+### Explicit implementation decisions
+
+- Presentation tier decision: Use React 19, Vite, React Router, Bootstrap, and shared API client functions to render the four capability views and manage navigation.
+- Logic tier decision: Use Express routes for HTTP handling and validation, with TypeScript services responsible for business operations and Mongoose queries.
+- Data tier decision: Use Mongoose schemas and models for data validation and relationships, with MongoDB for persistence and an idempotent seed script for representative records.
+- Activity tracking approach: Create and list activities through `/api/activities`; validate user and team references, retain activity details, calculate positive points, and record the occurrence date.
+- Team management approach: Create and list teams through `/api/teams`; require team names and mascots, and preserve member references.
+- Leaderboard approach: Aggregate activity points by team, return team names and total points, and rank teams in descending order of total points.
+- Workout suggestions approach: Match suggestions to a user's fitness goal or recent activity pattern, include an explanatory reason, and handle unknown users with a 4xx response.
+
 ### Tier responsibilities
 
 - **Presentation tier:** React 19, Vite, React Router, Bootstrap, and page components in `octofit-tracker/frontend/src` own rendering and navigation. The shared fetch behavior belongs in `src/api/client.ts`, route composition belongs in `src/App.tsx`, and capability views belong in `src/components`. Components may present loading, empty, fetched-data, and API-error states, but they must not own validation or persistence logic.
