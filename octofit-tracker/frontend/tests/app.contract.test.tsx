@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App.js';
@@ -25,10 +26,12 @@ describe('OctoFit presentation contract', () => {
     vi.restoreAllMocks();
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.includes('/api/activities')) return new Response(JSON.stringify({ activities: [{ type: 'run', minutes: 30, points: 30 }] }), { status: 200 });
+      if (url.includes('/api/activities')) return new Response(JSON.stringify({ activities: [{ type: 'run', minutes: 30, points: 30, user: { name: 'Mona' }, team: { name: 'Octocats' } }] }), { status: 200 });
       if (url.includes('/api/teams')) return new Response(JSON.stringify({ teams: [{ name: 'Octocats', members: ['Mona'] }] }), { status: 200 });
       if (url.includes('/api/leaderboard')) return new Response(JSON.stringify({ leaderboard: [{ teamName: 'Octocats', totalPoints: 90, rank: 1 }] }), { status: 200 });
       if (/\/api\/workouts\/suggestions\/mona(%40|@)example\.com$/.test(url)) return new Response(JSON.stringify({ suggestions: [{ title: 'Intervals', reason: 'Build endurance' }] }), { status: 200 });
+      if (/\/api\/feedback\/mona(%40|@)example\.com$/.test(url)) return new Response(JSON.stringify({ feedback: null }), { status: 200 });
+      if (url.endsWith('/api/feedback')) return new Response(JSON.stringify({ feedback: { response: 'just_right' } }), { status: 201 });
       return new Response(JSON.stringify({ message: 'Not found' }), { status: 404 });
     }));
   });
@@ -37,6 +40,14 @@ describe('OctoFit presentation contract', () => {
     renderRoute('/activities');
     expect(screen.getByRole('heading', { name: /activities/i })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText(/run/i)).toBeInTheDocument());
+    expect(screen.getByText('Mona')).toBeInTheDocument();
+    expect(screen.getByText('Octocats')).toBeInTheDocument();
+  });
+
+  it('does not request an unsupported users route for activities', async () => {
+    renderRoute('/activities');
+    await waitFor(() => expect(screen.getByText(/run/i)).toBeInTheDocument());
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringMatching(/\/api\/users(?:\?|$)/));
   });
 
   it('renders teams, leaderboard, and workout suggestions with accessible content', async () => {
@@ -53,6 +64,21 @@ describe('OctoFit presentation contract', () => {
   it('requests workout suggestions for a specific user', async () => {
     renderRoute('/workouts');
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/api\/workouts\/suggestions\/mona(%40|@)example\.com$/)));
+  });
+
+  it('submits workout feedback through the shared API client', async () => {
+    const user = userEvent.setup();
+    renderRoute('/workouts');
+    await waitFor(() => expect(screen.getByText(/Intervals/)).toBeInTheDocument());
+
+    await user.click(screen.getByLabelText(/just right/i));
+    await user.click(screen.getByRole('button', { name: /submit feedback/i }));
+
+    await waitFor(() => expect(screen.getByText(/thank you/i)).toBeInTheDocument());
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/feedback$/),
+      expect.objectContaining({ method: 'POST' }),
+    );
   });
 
   for (const capability of capabilities) {
