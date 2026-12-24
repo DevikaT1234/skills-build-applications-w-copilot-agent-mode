@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import { getJson } from '../api/client.js';
+import { getJson, postJson } from '../api/client.js';
 
 const USER_EMAIL = 'mona@example.com';
 
@@ -109,15 +109,9 @@ export default function Workouts() {
     setError('');
 
     try {
-      await getJson('/api/feedback', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userEmail: USER_EMAIL,
-          response: feedback,
-        }),
+      await postJson('/api/feedback', {
+        userEmail: USER_EMAIL,
+        response: feedback,
       });
 
       await loadSuggestions();
