@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createActivity, createTeam, getLeaderboard, listActivities, listTeams, suggestWorkouts } from '../services/octofitService.js';
+import { createActivity, createFeedback, createTeam, getLeaderboard, getLatestFeedback, listActivities, listTeams, suggestWorkouts } from '../services/octofitService.js';
 
 export const apiRouter = Router();
 
@@ -20,4 +20,13 @@ apiRouter.get('/leaderboard', async (_request, response, next) => {
 });
 apiRouter.get('/workouts/suggestions/:userEmail', async (request, response, next) => {
   try { response.json({ suggestions: await suggestWorkouts(request.params.userEmail) }); } catch (error) { next(error); }
+});
+apiRouter.post('/feedback', async (request, response, next) => {
+  try { response.status(201).json({ feedback: await createFeedback(request.body) }); } catch (error) { next(error); }
+});
+apiRouter.get('/feedback/:userEmail', async (request, response, next) => {
+  try {
+    const feedback = await getLatestFeedback(request.params.userEmail);
+    response.json({ feedback });
+  } catch (error) { next(error); }
 });

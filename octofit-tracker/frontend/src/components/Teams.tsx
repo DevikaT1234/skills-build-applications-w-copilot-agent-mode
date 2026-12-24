@@ -38,16 +38,17 @@ export default function Teams() {
     };
   }, []);
 
-  if (loading) return <p role="status">Loading teams...</p>;
-  if (error) return <p role="alert">Unable to load teams: {error}</p>;
-
   return (
     <section className="card">
       <div className="card-body">
         <h2 className="h4">Teams</h2>
         <p>View teams and their members.</p>
 
-        {teams.length === 0 ? (
+        {loading ? (
+          <p role="status">Loading teams...</p>
+        ) : error ? (
+          <p role="alert">Unable to load teams: {error}</p>
+        ) : teams.length === 0 ? (
           <p>No teams have been created yet.</p>
         ) : (
           <div className="table-responsive">

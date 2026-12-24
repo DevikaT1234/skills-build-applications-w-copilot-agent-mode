@@ -3,7 +3,7 @@ import request from 'supertest';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
-import { Activity, Team, User, Workout } from '../src/models/index.js';
+import { Activity, Feedback, Team, User, Workout } from '../src/models/index.js';
 
 let mongo: MongoMemoryServer;
 const app = createApp();
@@ -17,7 +17,7 @@ afterAll(async () => {
   await mongo.stop();
 });
 beforeEach(async () => {
-  await Promise.all([Activity.deleteMany({}), Team.deleteMany({}), User.deleteMany({}), Workout.deleteMany({})]);
+  await Promise.all([Activity.deleteMany({}), Feedback.deleteMany({}), Team.deleteMany({}), User.deleteMany({}), Workout.deleteMany({})]);
 });
 
 async function createUserAndTeam(name: string, email: string, mascot: string, teamName = `${name} team`) {
@@ -46,10 +46,14 @@ describe('OctoFit API contract', () => {
     const listed = await request(app).get('/api/activities');
     expect(listed.body.activities).toHaveLength(1);
     for (const activity of [created.body.activity, listed.body.activities[0]]) {
-      expect(activity).toMatchObject({ user: user._id.toString(), team: team._id.toString(), type: 'run', minutes: 30 });
+      expect(activity).toMatchObject({ type: 'run', minutes: 30 });
       expect(activity.points).toBeGreaterThan(0);
       expect(Number.isNaN(Date.parse(activity.occurredAt))).toBe(false);
     }
+    expect(created.body.activity.user).toMatchObject({ _id: user._id.toString(), name: 'Mona' });
+    expect(created.body.activity.team).toMatchObject({ _id: team._id.toString(), name: 'Mona team' });
+    expect(listed.body.activities[0].user).toMatchObject({ _id: user._id.toString(), name: 'Mona' });
+    expect(listed.body.activities[0].team).toMatchObject({ _id: team._id.toString(), name: 'Mona team' });
   });
   it('creates teams and exposes members', async () => {
     const member = await User.create({ name: 'Mona', email: 'mona@example.com', fitnessGoal: 'endurance' });
@@ -78,6 +82,11 @@ describe('OctoFit API contract', () => {
       { teamName: 'Octocats', totalPoints: 25, rank: 2 },
     ]);
   });
+  it('returns an empty leaderboard when no activities exist', async () => {
+    const response = await request(app).get('/api/leaderboard');
+    expect(response.status).toBe(200);
+    expect(response.body.leaderboard).toEqual([]);
+  });
   it('suggests workouts that match each user activity pattern', async () => {
     const mona = await createUserAndTeam('Mona', 'mona@example.com', 'Mona', 'Octocats');
     const hubot = await createUserAndTeam('Hubot', 'hubot@example.com', 'Hubot', 'Robocats');
@@ -102,5 +111,25 @@ describe('OctoFit API contract', () => {
     const unknownResponse = await request(app).get('/api/workouts/suggestions/nobody%40example.com');
     expect(unknownResponse.status).toBeGreaterThanOrEqual(400);
     expect(unknownResponse.status).toBeLessThan(500);
+  });
+  it('saves and retrieves workout feedback', async () => {
+    await createUserAndTeam('Mona', 'mona@example.com', 'Mona', 'Octocats');
+
+    const saved = await request(app).post('/api/feedback').send({
+      userEmail: 'mona@example.com',
+      response: 'more_running',
+    });
+    expect(saved.status).toBe(201);
+    expect(saved.body.feedback.response).toBe('more_running');
+
+    const retrieved = await request(app).get('/api/feedback/mona%40example.com');
+    expect(retrieved.status).toBe(200);
+    expect(retrieved.body.feedback.response).toBe('more_running');
+
+    const invalid = await request(app).post('/api/feedback').send({
+      userEmail: 'mona@example.com',
+      response: 'invalid',
+    });
+    expect(invalid.status).toBe(400);
   });
 });

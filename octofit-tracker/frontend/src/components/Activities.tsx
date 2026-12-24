@@ -15,39 +15,13 @@ type ActivityResponse = {
   activities: Activity[];
 };
 
-type User = {
-  _id: string;
-  name: string;
-};
-
-type UserResponse = {
-  users: User[];
-};
-
-type Team = {
-  _id: string;
-  name: string;
-};
-
-type TeamResponse = {
-  teams: Team[];
-};
-
-function getName(
-  value: Activity['user'],
-  records: Array<{ _id: string; name: string }> = [],
-): string {
-  if (typeof value === 'string') {
-    return records.find((record) => record._id === value)?.name ?? 'Not available';
-  }
-
+function getName(value: Activity['user'] | Activity['team']): string {
+  if (typeof value === 'string') return 'Not available';
   return value?.name ?? 'Not available';
 }
 
 export default function Activities() {
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
-  const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -65,24 +39,6 @@ export default function Activities() {
       })
       .finally(() => {
         if (active) setLoading(false);
-      });
-
-    // Fetch user names to translate activity user IDs.
-    getJson<UserResponse>('/api/users')
-      .then((data) => {
-        if (active) setUsers(data.users);
-      })
-      .catch(() => {
-        if (active) setUsers([]);
-      });
-
-    // Fetch team names to translate activity team IDs.
-    getJson<TeamResponse>('/api/teams')
-      .then((data) => {
-        if (active) setTeams(data.teams);
-      })
-      .catch(() => {
-        if (active) setTeams([]);
       });
 
     return () => {
@@ -117,8 +73,8 @@ export default function Activities() {
               <tbody>
                 {activities.map((activity) => (
                   <tr key={activity._id ?? JSON.stringify(activity)}>
-                    <td>{getName(activity.user, users)}</td>
-                    <td>{getName(activity.team, teams)}</td>
+                    <td>{getName(activity.user)}</td>
+                    <td>{getName(activity.team)}</td>
                     <td>{activity.type}</td>
                     <td>{activity.minutes}</td>
                     <td>{activity.points}</td>

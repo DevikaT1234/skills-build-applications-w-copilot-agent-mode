@@ -13,7 +13,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 export async function listActivities() {
-  return Activity.find().lean();
+  return Activity.find()
+    .populate('user', 'name')
+    .populate('team', 'name')
+    .lean();
 }
 
 // Return user IDs and names for frontend display.
@@ -127,7 +130,10 @@ export async function createActivity(input: unknown) {
     occurredAt: new Date(),
   });
 
-  return activity.toObject();
+  return Activity.findById(activity._id)
+    .populate('user', 'name')
+    .populate('team', 'name')
+    .lean();
 }
 
 export async function listTeams() {
@@ -200,10 +206,6 @@ export async function getLeaderboard() {
       },
     },
   ]);
-
-  if (totals.length === 0) {
-    return [];
-  }
 
   const teamIds = totals.map((item) => item._id);
 

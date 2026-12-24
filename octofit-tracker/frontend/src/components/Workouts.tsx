@@ -130,21 +130,19 @@ export default function Workouts() {
     }
   }
 
-  if (loading) return <p role="status">Loading workout suggestions...</p>;
-
-  if (error && suggestions.length === 0) {
-    return <p role="alert">Unable to load workout suggestions: {error}</p>;
-  }
-
   return (
     <section className="card">
       <div className="card-body">
         <h2 className="h4">Workout Suggestions</h2>
         <p>Recommended workouts based on your fitness goal and feedback.</p>
 
-        {error && <p role="alert">{error}</p>}
-
-        {suggestions.length === 0 ? (
+        {loading ? (
+          <p role="status">Loading workout suggestions...</p>
+        ) : error && suggestions.length === 0 ? (
+          <p role="alert">Unable to load workout suggestions: {error}</p>
+        ) : error ? (
+          <p role="alert">{error}</p>
+        ) : suggestions.length === 0 ? (
           <p>No workout suggestions are available yet.</p>
         ) : (
           <div className="row">
